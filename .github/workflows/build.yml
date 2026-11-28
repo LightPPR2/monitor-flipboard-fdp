@@ -70,8 +70,8 @@ jobs:
                   applicationId "com.j5.ytredirect"
                   minSdk 21
                   targetSdk 34
-                  versionCode 3
-                  versionName "3.0"
+                  versionCode 4
+                  versionName "4.0"
               }
 
               buildTypes {
@@ -119,11 +119,11 @@ jobs:
           cat > app/src/main/res/xml/watcher_config.xml << 'EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
-              android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged|typeViewScrolled"
-              android:packageNames="com.sec.android.app.launcher,flipboard.boxer.app,flipboard.app"
+              android:accessibilityEventTypes="typeWindowStateChanged"
+              android:packageNames="flipboard.boxer.app,flipboard.app"
               android:accessibilityFeedbackType="feedbackGeneric"
               android:notificationTimeout="0"
-              android:canRetrieveWindowContent="true" />
+              android:canRetrieveWindowContent="false" />
           EOF
 
           cat > app/src/main/java/com/j5/ytredirect/WatcherService.java << 'EOF'
@@ -132,14 +132,11 @@ jobs:
           import android.accessibilityservice.AccessibilityService;
           import android.content.Intent;
           import android.view.accessibility.AccessibilityEvent;
-          import android.view.accessibility.AccessibilityNodeInfo;
-
-          import java.util.List;
 
           public class WatcherService extends AccessibilityService {
 
               private long lastTriggerTime = 0;
-              private Intent cachedYtIntent = null;
+              private Intent ytIntent = null;
 
               @Override
               public void onServiceConnected() {
@@ -148,9 +145,9 @@ jobs:
               }
 
               private void prepareIntent() {
-                  cachedYtIntent = getPackageManager().getLaunchIntentForPackage("com.google.android.youtube");
-                  if (cachedYtIntent != null) {
-                      cachedYtIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                  ytIntent = getPackageManager().getLaunchIntentForPackage("com.google.android.youtube");
+                  if (ytIntent != null) {
+                      ytIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
                               | Intent.FLAG_ACTIVITY_CLEAR_TOP
                               | Intent.FLAG_ACTIVITY_NO_ANIMATION);
                   }
@@ -158,41 +155,22 @@ jobs:
 
               @Override
               public void onAccessibilityEvent(AccessibilityEvent event) {
-                  if (event.getPackageName() == null) return;
-                  String pkg = event.getPackageName().toString();
+                  CharSequence pkg = event.getPackageName();
+                  if (pkg == null) return;
 
-                  // App do Flipboard/Briefing abriu direto
-                  if (pkg.equals("flipboard.boxer.app") || pkg.equals("flipboard.app")) {
+                  String p = pkg.toString();
+                  if (p.equals("flipboard.boxer.app") || p.equals("flipboard.app")) {
                       launchYouTube();
-                      return;
                   }
-
-                  // Painel na tela do launcher da Samsung
-                  if (pkg.equals("com.sec.android.app.launcher")) {
-                      AccessibilityNodeInfo root = getRootInActiveWindow();
-                      if (root == null) return;
-                      try {
-                          if (hasText(root, "Flipboard") || hasText(root, "Briefing")) {
-                              launchYouTube();
-                          }
-                      } finally {
-                          root.recycle();
-                      }
-                  }
-              }
-
-              private boolean hasText(AccessibilityNodeInfo root, String text) {
-                  List<AccessibilityNodeInfo> nodes = root.findAccessibilityNodeInfosByText(text);
-                  return nodes != null && !nodes.isEmpty();
               }
 
               private void launchYouTube() {
                   long now = System.currentTimeMillis();
-                  if (now - lastTriggerTime < 800) return;
+                  if (now - lastTriggerTime < 500) return;
                   lastTriggerTime = now;
 
-                  if (cachedYtIntent == null) prepareIntent();
-                  if (cachedYtIntent != null) startActivity(cachedYtIntent);
+                  if (ytIntent == null) prepareIntent();
+                  if (ytIntent != null) startActivity(ytIntent);
               }
 
               @Override
