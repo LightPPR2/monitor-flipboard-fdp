@@ -17,40 +17,22 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Fix XML files
+      - name: Generate Project Files
         run: |
+          mkdir -p app/src/main/java/com/j5/ytredirect
           mkdir -p app/src/main/res/xml
-          cat << 'EOF' > app/src/main/AndroidManifest.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="http://android.com">
-              <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-              <application
-                  android:allowBackup="false"
-                  android:label="YT Redirect">
-                  <service
-                      android:name=".WatcherService"
-                      android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
-                      android:exported="true">
-                      <intent-filter>
-                          <action android:name="android.accessibilityservice.AccessibilityService" />
-                      </intent-filter>
-                      <meta-data
-                          android:name="android.accessibilityservice"
-                          android:resource="@xml/watcher_config" />
-                  </service>
-              </application>
-          </manifest>
-          EOF
 
-          cat << 'EOF' > app/src/main/res/xml/watcher_config.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <accessibility-service xmlns:android="http://android.com"
-              android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged|typeViewScrolled"
-              android:packageNames="com.sec.android.app.launcher,flipboard.boxer.app,flipboard.app"
-              android:accessibilityFeedbackType="feedbackGeneric"
-              android:notificationTimeout="50"
-              android:canRetrieveWindowContent="true" />
-          EOF
+          echo "cGx1Z2luTWFuYWdlbWVudCB7CiAgICByZXBvc2l0b3JpZXMgewogICAgICAgIGdvb2dsZSgpCiAgICAgICAgbWF2ZW5DZW50cmFsKCkKICAgICAgICBncmFkbGVQbHVnaW5Qb3J0YWwoKQogICAgfQp9CmRlcGVuZGVuY3lSZXNvbHV0aW9uTWFuYWdlbWVudCB7CiAgICByZXBvc2l0b3JpZXNNb2RlLnNldChSZXBvc2l0b3JpZXNNb2RlLkZBSUxfT05fUFJPSkVDVF9SRVBPUykKICAgIHJlcG9zaXRvcmllcyB7CiAgICAgICAgZ29vZ2xlKCkKICAgICAgICBtYXZlbkNlbnRyYWwoKQogICAgfQp9CnJvb3RQcm9qZWN0Lm5hbWUgPSAiWVRXZWRpcmVjdCIKaW5jbHVkZSAnOmFwcCc=" | base64 -d > settings.gradle
+
+          echo "cGx1Z2lucyB7CiAgICBpZCAnY29tLmFuZHJvaWQuYXBwbGljYXRpb24nIHZlcnNpb24gJzguMi4yJyBhcHBseSBmYWxzZQp9" | base64 -d > build.gradle
+
+          echo "cGx1Z2lucyB7CiAgICBpZCAnY29tLmFuZHJvaWQuYXBwbGljYXRpb24nCn0KCmFuZHJvaWQgewogICAgbmFtZXNwYWNlICdjb20uajUueXRyZWRpcmVjdCcKICAgIGNvbXBpbGVTZGsgMzQKCiAgICBkZWZhdWx0Q29uZmlnIHsKICAgICAgICBhcHBsaWNhdGlvbklkICJjb20uajUueXRyZWRpcmVjdCIKICAgICAgICBtaW5TZGsgMjEKICAgICAgICB0YXJnZXRTZGsgMzQKICAgICAgICB2ZXJzaW9uQ29kZSAxCiAgICAgICAgdmVyc2lvbk5hbWUgIjEuMCIKICAgIH0KCiAgICBidWlsZFR5cGVzIHsKICAgICAgICByZWxlYXNlIHsKICAgICAgICAgICAgbWluaWZ5RW5hYmxlZCBmYWxzZQogICAgICAgIH0KICAgIH0KICAgIGNvbXBpbGVPcHRpb25zIHsKICAgICAgICBzb3VyY2VDb21wYXRpYmlsaXR5IEphdmFWZXJzaW9uLlZFUlNJT05fMV84CiAgICAgICAgdGFyZ2V0Q29tcGF0aWJpbGl0eSBKYXZhVmVyc2lvbi5WRVJTSU9OXzFfOAogICAgfQp9" | base64 -d > app/build.gradle
+
+          echo "PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4KPG1hbmlmZXN0IHhtbG5zOmFuZHJvaWQ9Imh0dHA6Ly9zY2hlbWFzLmFuZHJvaWQuY29tL2Fway9yZXMvYW5kcm9pZCI+CiAgICA8dXNlcy1wZXJtaXNzaW9uIGFuZHJvaWQ6bmFtZT0iYW5kcm9pZC5wZXJtaXNzaW9uLlNZU1RFTV9BTEVSVF9XSU5ET1ciIC8+CiAgICA8YXBwbGljYXRpb24KICAgICAgICBhbmRyb2lkOmFsbG93QmFja3VwPSJmYWxzZSIKICAgICAgICBhbmRyb2lkOmxhYmVsPSJZVCBSZWRpcmVjdCI+CiAgICAgICAgPHNlcnZpY2UKICAgICAgICAgICAgYW5kcm9pZDpuYW1lPSIuV2F0Y2hlclNlcnZpY2UiCiAgICAgICAgICAgIGFuZHJvaWQ6cGVybWlzc2lvbj0iYW5kcm9pZC5wZXJtaXNzaW9uLkJJTkRfQUNDRVNTSUJJTElUWV9TRVJWSUNFIgogICAgICAgICAgICBhbmRyb2lkOmV4cG9ydGVkPSJ0cnVlIj4KICAgICAgICAgICAgPGludGVudC1maWx0ZXI+CiAgICAgICAgICAgICAgICA8YWN0aW9uIGFuZHJvaWQ6bmFtZT0iYW5kcm9pZC5hY2Nlc3NpYmlsaXR5c2VydmljZS5BY2Nlc3NpYmlsaXR5U2VydmljZSIgLz4KICAgICAgICAgICAgPC9pbnRlbnQtZmlsdGVyPgogICAgICAgICAgICA8bWV0YS1kYXRhCiAgICAgICAgICAgICAgICBhbmRyb2lkOm5hbWU9ImFuZHJvaWQuYWNjZXNzaWJpbGl0eXNlcnZpY2UiCiAgICAgICAgICAgICAgICBhbmRyb2lkOnJlc291cmNlPSJAeG1sL3dhdGNoZXJfY29uZmlnIiAvPgogICAgICAgIDwvc2VydmljZT4KICAgIDwvYXBwbGljYXRpb24+CjwvbWFuaWZlc3Q+" | base64 -d > app/src/main/AndroidManifest.xml
+
+          echo "PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4KPGFjY2Vzc2liaWxpdHktc2VydmljZSB4bWxuczphbmRyb2lkPSJodHRwOi8vc2NoZW1hcy5hbmRyb2lkLmNvbS9hcGsvcmVzL2FuZHJvaWQiCiAgICBhbmRyb2lkOmFjY2Vzc2liaWxpdHlFdmVudFR5cGVzPSJ0eXBlV2luZG93U3RhdGVDaGFuZ2VkfHR5cGVXaW5kb3dDb250ZW50Q2hhbmdlZHx0eXBlVmlld1Njcm9sbGVkIgogICAgYW5kcm9pZDpwYWNrYWdlTmFtZXM9ImNvbS5zZWMuYW5kcm9pZC5hcHAubGF1bmNoZXIsZmxpcGJvYXJkLmJveGVyLmFwcCxmbGlwYm9hcmQuYXBwIgogICAgYW5kcm9pZDphY2Nlc3NpYmlsaXR5RmVlZGJhY2tUeXBlPSJmZWVkYmFja0dlbmVyaWMiCiAgICBhbmRyb2lkOm5vdGlmaWNhdGlvblRpbWVvdXQ9IjUwIgogICAgYW5kcm9pZDpjYW5SZXRyaWV2ZVdpbmRvd0NvbnRlbnQ9InRydWUiIC8+" | base64 -d > app/src/main/res/xml/watcher_config.xml
+
+          echo "cGFja2FnZSBjb20uajUueXRyZWRpcmVjdDsKCmltcG9ydCBhbmRyb2lkLmFjY2Vzc2liaWxpdHlzZXJ2aWNlLkFjY2Vzc2liaWxpdHlTZXJ2aWNlOwppbXBvcnQgYW5kcm9pZC5jb250ZW50LkludGVudDsKaW1wb3J0IGFuZHJvaWQudmlldy5hY2Nlc3NpYmlsaXR5LkFjY2Vzc2liaWxpdHlFdmVudDsKaW1wb3J0IGFuZHJvaWQudmlldy5hY2Nlc3NpYmlsaXR5LkFjY2Vzc2liaWxpdHlOb2RlSW5mbzsKCmltcG9ydCBqYXZhLnV0aWwuTGlzdDsKCnB1YmxpYyBjbGFzcyBXYXRjaGVyU2VydmljZSBleHRlbmRzIEFjY2Vzc2liaWxpdHlTZXJ2aWNlIHsKCiAgICBwcml2YXRlIGxvbmcgbGFzdFRyaWdnZXJUaW1lID0gMDsKCiAgICBAQXZlcnJpZGUKICAgIHB1YmxpYyB2b2lkIG9uQWNjZXNzaWJpbGl0eUV2ZW50KEFjY2Vzc2liaWxpdHlFdmVudCBldmVudCkgewogICAgICAgIGlmIChldmVudC5nZXRQYWNrYWdlTmFtZSgpID09IG51bGwpIHJldHVybjsKICAgICAgICBTdHJpbmcgcGtnID0gZXZlbnQuZ2V0UGFja2FnZU5hbWUoKS50b1N0cmluZygpOwoKICAgICAgICBpZiAocGtnLmVxdWFscygiZmxpcGJvYXJkLmJveGVyLmFwcCIpIHx8IHBrZy5lcXVhbHMoImZsaXBib2FyZC5hcHAiKSkgewogICAgICAgICAgICBsYXVuY2hZb3VUdWJlKCk7CiAgICAgICAgICAgIHJldHVybjsKICAgICAgICB9CgogICAgICAgIGlmIChwa2cuZXF1YWxzKCJjb20uc2VjLmFuZHJvaWQuYXBwLmxhdW5jaGVyIikpIHsKICAgICAgICAgICAgQWNjZXNzaWJpbGl0eU5vZGVJbmZvIHJvb3ROb2RlID0gZ2V0Um9vdEluQWN0aXZlV2luZG93KCk7CiAgICAgICAgICAgIGlmIChyb290Tm9kZSAhPSBudWxsKSB7CiAgICAgICAgICAgICAgICBMaXN0PEFjY2Vzc2liaWxpdHlOb2RlSW5mbz4gbm9kZXMgPSByb290Tm9kZS5maW5kQWNjZXNzaWJpbGl0eU5vZGVJbmZvc0J5VGV4dCgiQ09NRcOHQVIgQSBMRVIiKTsKICAgICAgICAgICAgICAgIGlmIChub2RlcyAhPSBudWxsICYmICFub2Rlcy5pc0VtcHR5KCkpIHsKICAgICAgICAgICAgICAgICAgICBsYXVuY2hZb3VUdWJlKCk7CiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICByb290Tm9kZS5yZWN5Y2xlKCk7CiAgICAgICAgICAgIH0KICAgICAgICB9CiAgICB9CgogICAgcHJpdmF0ZSB2b2lkIGxhdW5jaFlvdVR1YmUoKSB7CiAgICAgICAgbG9uZyBub3cgPSBTeXN0ZW0uY3VycmVudFRpbWVNaWxsaXMoKTsKICAgICAgICBpZiAobm93IC0gbGFzdFRyaWdnZXJUaW1lIDwgMjAwMCkgcmV0dXJuOwogICAgICAgIGxhc3RUcmlnZ2VyVGltZSA9IG5vdzsKCiAgICAgICAgSW50ZW50IHl0SW50ZW50ID0gZ2V0UGFja2FnZU1hbmFnZXIoKS5nZXRMYXVuY2hJbnRlbnRGb3JQYWNrYWdlKCJjb20uZ29vZ2xlLmFuZHJvaWQueW91dHViZSIpOwogICAgICAgIGlmICh5dEludGVudCAhPSBudWxsKSB7CiAgICAgICAgICAgIHl0SW50ZW50LmFkZEZsYWdzKEludGVudC5BQ1RJVklUWV9ORVdfVEFTSyB8IEludGVudC5BQ1RJVklUWV9DTEVBUl9UT1ApOwogICAgICAgICAgICBzdGFydEFjdGl2aXR5KHl0SW50ZW50KTsKICAgICAgICB9CiAgICB9CgogICAgQE92ZXJyaWRlCiAgICBwdWJsaWMgdm9pZCBvbkludGVycnVwdCgpIHsKICAgIH0KfQ==" | base64 -d > app/src/main/java/com/j5/ytredirect/WatcherService.java
 
       - name: Build Debug APK
         run: |
