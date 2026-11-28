@@ -18,27 +18,191 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.5'
+
       - name: Generate Project Files
         run: |
           mkdir -p app/src/main/java/com/j5/ytredirect
           mkdir -p app/src/main/res/xml
 
-          echo "cGx1Z2luTWFuYWdlbWVudCB7CiAgICByZXBvc2l0b3JpZXMgewogICAgICAgIGdvb2dsZSgpCiAgICAgICAgbWF2ZW5DZW50cmFsKCkKICAgICAgICBncmFkbGVQbHVnaW5Qb3J0YWwoKQogICAgfQp9CmRlcGVuZGVuY3lSZXNvbHV0aW9uTWFuYWdlbWVudCB7CiAgICByZXBvc2l0b3JpZXNNb2RlLnNldChSZXBvc2l0b3JpZXNNb2RlLkZBSUxfT05fUFJPSkVDVF9SRVBPUykKICAgIHJlcG9zaXRvcmllcyB7CiAgICAgICAgZ29vZ2xlKCkKICAgICAgICBtYXZlbkNlbnRyYWwoKQogICAgfQp9CnJvb3RQcm9qZWN0Lm5hbWUgPSAiWVRSZWRpcmVjdCIKaW5jbHVkZSAnOmFwcCcK" | base64 -d > settings.gradle
+          cat > settings.gradle << 'EOF'
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "YTRedirect"
+          include ':app'
+          EOF
 
-          echo "cGx1Z2lucyB7CiAgICBpZCAnY29tLmFuZHJvaWQuYXBwbGljYXRpb24nIHZlcnNpb24gJzguMi4yJyBhcHBseSBmYWxzZQp9Cg==" | base64 -d > build.gradle
+          cat > build.gradle << 'EOF'
+          plugins {
+              id 'com.android.application' version '8.2.2' apply false
+          }
+          EOF
 
-          echo "cGx1Z2lucyB7CiAgICBpZCAnY29tLmFuZHJvaWQuYXBwbGljYXRpb24nCn0KCmFuZHJvaWQgewogICAgbmFtZXNwYWNlICdjb20uajUueXRyZWRpcmVjdCcKICAgIGNvbXBpbGVTZGsgMzQKCiAgICBkZWZhdWx0Q29uZmlnIHsKICAgICAgICBhcHBsaWNhdGlvbklkICJjb20uajUueXRyZWRpcmVjdCIKICAgICAgICBtaW5TZGsgMjEKICAgICAgICB0YXJnZXRTZGsgMzQKICAgICAgICB2ZXJzaW9uQ29kZSAyCiAgICAgICAgdmVyc2lvbk5hbWUgIjIuMCIKICAgIH0KCiAgICBidWlsZFR5cGVzIHsKICAgICAgICByZWxlYXNlIHsKICAgICAgICAgICAgbWluaWZ5RW5hYmxlZCBmYWxzZQogICAgICAgIH0KICAgIH0KICAgIGNvbXBpbGVPcHRpb25zIHsKICAgICAgICBzb3VyY2VDb21wYXRpYmlsaXR5IEphdmFWZXJzaW9uLlZFUlNJT05fMV84CiAgICAgICAgdGFyZ2V0Q29tcGF0aWJpbGl0eSBKYXZhVmVyc2lvbi5WRVJTSU9OXzFfOAogICAgfQp9Cg==" | base64 -d > app/build.gradle
+          cat > gradle.properties << 'EOF'
+          org.gradle.jvmargs=-Xmx2g -Dfile.encoding=UTF-8
+          EOF
 
-          echo "PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4KPG1hbmlmZXN0IHhtbG5zOmFuZHJvaWQ9Imh0dHA6Ly9zY2hlbWFzLmFuZHJvaWQuY29tL2Fway9yZXMvYW5kcm9pZCI+CgogICAgPHVzZXMtcGVybWlzc2lvbiBhbmRyb2lkOm5hbWU9ImFuZHJvaWQucGVybWlzc2lvbi5TWVNURU1fQUxFUlRfV0lORE9XIiAvPgoKICAgIDxhcHBsaWNhdGlvbgogICAgICAgIGFuZHJvaWQ6YWxsb3dCYWNrdXA9ImZhbHNlIgogICAgICAgIGFuZHJvaWQ6bGFiZWw9IllUIFJlZGlyZWN0Ij4KCiAgICAgICAgPHNlcnZpY2UKICAgICAgICAgICAgYW5kcm9pZDpuYW1lPSIuV2F0Y2hlclNlcnZpY2UiCiAgICAgICAgICAgIGFuZHJvaWQ6cGVybWlzc2lvbj0iYW5kcm9pZC5wZXJtaXNzaW9uLkJJTkRfQUNDRVNTSUJJTElUWV9TRVJWSUNFIgogICAgICAgICAgICBhbmRyb2lkOmV4cG9ydGVkPSJ0cnVlIj4KICAgICAgICAgICAgPGludGVudC1maWx0ZXI+CiAgICAgICAgICAgICAgICA8YWN0aW9uIGFuZHJvaWQ6bmFtZT0iYW5kcm9pZC5hY2Nlc3NpYmlsaXR5c2VydmljZS5BY2Nlc3NpYmlsaXR5U2VydmljZSIgLz4KICAgICAgICAgICAgPC9pbnRlbnQtZmlsdGVyPgogICAgICAgICAgICA8bWV0YS1kYXRhCiAgICAgICAgICAgICAgICBhbmRyb2lkOm5hbWU9ImFuZHJvaWQuYWNjZXNzaWJpbGl0eXNlcnZpY2UiCiAgICAgICAgICAgICAgICBhbmRyb2lkOnJlc291cmNlPSJAeG1sL3dhdGNoZXJfY29uZmlnIiAvPgogICAgICAgIDwvc2VydmljZT4KCiAgICA8L2FwcGxpY2F0aW9uPgo8L21hbmlmZXN0Pgo=" | base64 -d > app/src/main/AndroidManifest.xml
+          cat > app/build.gradle << 'EOF'
+          plugins {
+              id 'com.android.application'
+          }
 
-          echo "PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4KPGFjY2Vzc2liaWxpdHktc2VydmljZSB4bWxuczphbmRyb2lkPSJodHRwOi8vc2NoZW1hcy5hbmRyb2lkLmNvbS9hcGsvcmVzL2FuZHJvaWQiCiAgICBhbmRyb2lkOmFjY2Vzc2liaWxpdHlFdmVudFR5cGVzPSJ0eXBlV2luZG93U3RhdGVDaGFuZ2VkfHR5cGVXaW5kb3dDb250ZW50Q2hhbmdlZHx0eXBlVmlld1Njcm9sbGVkIgogICAgYW5kcm9pZDpwYWNrYWdlTmFtZXM9ImNvbS5zZWMuYW5kcm9pZC5hcHAubGF1bmNoZXIsZmxpcGJvYXJkLmJveGVyLmFwcCxmbGlwYm9hcmQuYXBwIgogICAgYW5kcm9pZDphY2Nlc3NpYmlsaXR5RmVlZGJhY2tUeXBlPSJmZWVkYmFja0dlbmVyaWMiCiAgICBhbmRyb2lkOm5vdGlmaWNhdGlvblRpbWVvdXQ9IjAiCiAgICBhbmRyb2lkOmNhblJldHJpZXZlV2luZG93Q29udGVudD0idHJ1ZSIgLz4K" | base64 -d > app/src/main/res/xml/watcher_config.xml
+          android {
+              namespace 'com.j5.ytredirect'
+              compileSdk 34
 
-          echo "cGFja2FnZSBjb20uajUueXRyZWRpcmVjdDsKCmltcG9ydCBhbmRyb2lkLmFjY2Vzc2liaWxpdHlzZXJ2aWNlLkFjY2Vzc2liaWxpdHlTZXJ2aWNlOwppbXBvcnQgYW5kcm9pZC5jb250ZW50LkludGVudDsKaW1wb3J0IGFuZHJvaWQudmlldy5hY2Nlc3NpYmlsaXR5LkFjY2Vzc2liaWxpdHlFdmVudDsKaW1wb3J0IGFuZHJvaWQudmlldy5hY2Nlc3NpYmlsaXR5LkFjY2Vzc2liaWxpdHlOb2RlSW5mbzsKCmltcG9ydCBqYXZhLnV0aWwuTGlzdDsKCnB1YmxpYyBjbGFzcyBXYXRjaGVyU2VydmljZSBleHRlbmRzIEFjY2Vzc2liaWxpdHlTZXJ2aWNlIHsKCiAgICBwcml2YXRlIGxvbmcgbGFzdFRyaWdnZXJUaW1lID0gMDsKICAgIHByaXZhdGUgSW50ZW50IGNhY2hlZFl0SW50ZW50ID0gbnVsbDsKCiAgICBAT3ZlcnJpZGUKICAgIHB1YmxpYyB2b2lkIG9uU2VydmljZUNvbm5lY3RlZCgpIHsKICAgICAgICBzdXBlci5vblNlcnZpY2VDb25uZWN0ZWQoKTsKICAgICAgICBjYWNoZWRZdEludGVudCA9IGdldFBhY2thZ2VNYW5hZ2VyKCkuZ2V0TGF1bmNoSW50ZW50Rm9yUGFja2FnZSgiY29tLmdvb2dsZS5hbmRyb2lkLnlvdXR1YmUiKTsKICAgICAgICBpZiAoY2FjaGVkWXRJbnRlbnQgIT0gbnVsbCkgewogICAgICAgICAgICBjYWNoZWRZdEludGVudC5hZGRGbGFncyhJbnRlbnQuRkxBR19BQ1RJVklUWV9ORVdfVEFTSyB8IEludGVudC5GTEFHX0FDVElWSVRZX0NMRUFSX1RPUCB8IEludGVudC5GTEFHX0FDVElWSVRZX05PX0FOSU1BVElPTik7CiAgICAgICAgfQogICAgfQoKICAgIEBPdmVycmlkZQogICAgcHVibGljIHZvaWQgb25BY2Nlc3NpYmlsaXR5RXZlbnQoQWNjZXNzaWJpbGl0eUV2ZW50IGV2ZW50KSB7CiAgICAgICAgaWYgKGV2ZW50LmdldFBhY2thZ2VOYW1lKCkgPT0gbnVsbCkgcmV0dXJuOwogICAgICAgIFN0cmluZyBwa2cgPSBldmVudC5nZXRQYWNrYWdlTmFtZSgpLnRvU3RyaW5nKCk7CgogICAgICAgIGlmIChwa2cuZXF1YWxzKCJmbGlwYm9hcmQuYm94ZXIuYXBwIikgfHwgcGtnLmVxdWFscygiZmxpcGJvYXJkLmFwcCIpKSB7CiAgICAgICAgICAgIGxhdW5jaFlvdVR1YmUoKTsKICAgICAgICAgICAgcmV0dXJuOwogICAgICAgIH0KCiAgICAgICAgaWYgKHBrZy5lcXVhbHMoImNvbS5zZWMuYW5kcm9pZC5hcHAubGF1bmNoZXIiKSkgewogICAgICAgICAgICBBY2Nlc3NpYmlsaXR5Tm9kZUluZm8gcm9vdE5vZGUgPSBnZXRSb290SW5BY3RpdmVXaW5kb3coKTsKICAgICAgICAgICAgaWYgKHJvb3ROb2RlICE9IG51bGwpIHsKICAgICAgICAgICAgICAgIExpc3Q8QWNjZXNzaWJpbGl0eU5vZGVJbmZvPiBub2RlcyA9IHJvb3ROb2RlLmZpbmRBY2Nlc3NpYmlsaXR5Tm9kZUluZm9zQnlUZXh0KCJDT01Fw4dBUiBBExFUIik7CiAgICAgICAgICAgICAgICBpZiAobm9kZXMgPT0gbnVsbCB8fCBub2Rlcy5pc0VtcHR5KCkpIHsKICAgICAgICAgICAgICAgICAgICBub2RlcyA9IHJvb3ROb2RlLmZpbmRBY2Nlc3NpYmlsaXR5Tm9kZUluZm9zQnlUZXh0KCJCUklFRklORyIpOwogICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgaWYgKG5vZGVzICE9IG51bGwgJiYgIW5vZGVzLmlzRW1wdHkoKSkgewogICAgICAgICAgICAgICAgICAgIGxhdW5jaFlvdVR1YmUoKTsKICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgIHJvb3ROb2RlLnJlY3ljbGUoKTsKICAgICAgICAgICAgfQogICAgICAgIH0KICAgIH0KCiAgICBwcml2YXRlIHZvaWQgbGF1bmNoWW91VHViZSgpIHsKICAgICAgICBsb25nIG5vdyA9IFN5c3RlbS5jdXJyZW50VGltZU1pbGxpcygpOwogICAgICAgIGlmIChub3cgLSBsYXN0VHJpZ2dlclRpbWUgPCA4MDApIHJldHVybjsKICAgICAgICBsYXN0VHJpZ2dlclRpbWUgPSBub3c7CgogICAgICAgIGlmIChjYWNoZWRZdEludGVudCA9PSBudWxsKSB7CiAgICAgICAgICAgIGNhY2hlZFl0SW50ZW50ID0gZ2V0UGFja2FnZU1hbmFnZXIoKS5nZXRMYXVuY2hJbnRlbnRGb3JQYWNrYWdlKCJjb20uZ29vZ2xlLmFuZHJvaWQueW91dHViZSIpOwogICAgICAgICAgICBpZiAoY2FjaGVkWXRJbnRlbnQgIT0gbnVsbCkgewogICAgICAgICAgICAgICAgY2FjaGVkWXRJbnRlbnQuYWRkRmxhZ3MoSW50ZW50LkZMQUdfQUNUSVZJVFlfTkVXX1RBU0sgfCBJbnRlbnQuRkxBR19BQ1RJVklUWV9DTEVBUl9UT1AgfCBJbnRlbnQuRkxBR19BQ1RJVklUWV9OT19BTklNQVRJT04pOwogICAgICAgICAgICB9CiAgICAgICAgfQogICAgICAgIGlmIChjYWNoZWRZdEludGVudCAhPSBudWxsKSB7CiAgICAgICAgICAgIHN0YXJ0QWN0aXZpdHkoY2FjaGVkWXRJbnRlbnQpOwogICAgICAgIH0KICAgIH0KCiAgICBAT3ZlcnJpZGUKICAgIHB1YmxpYyB2b2lkIG9uSW50ZXJydXB0KCkgewogICAgfQp9Cg==" | base64 -d > app/src/main/java/com/j5/ytredirect/WatcherService.java
+              defaultConfig {
+                  applicationId "com.j5.ytredirect"
+                  minSdk 21
+                  targetSdk 34
+                  versionCode 3
+                  versionName "3.0"
+              }
+
+              buildTypes {
+                  release {
+                      minifyEnabled false
+                  }
+              }
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_1_8
+                  targetCompatibility JavaVersion.VERSION_1_8
+              }
+          }
+
+          tasks.withType(JavaCompile) {
+              options.encoding = 'UTF-8'
+          }
+          EOF
+
+          cat > app/src/main/AndroidManifest.xml << 'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+              <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+
+              <application
+                  android:allowBackup="false"
+                  android:label="YT Redirect">
+
+                  <service
+                      android:name=".WatcherService"
+                      android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.accessibilityservice.AccessibilityService" />
+                      </intent-filter>
+                      <meta-data
+                          android:name="android.accessibilityservice"
+                          android:resource="@xml/watcher_config" />
+                  </service>
+
+              </application>
+          </manifest>
+          EOF
+
+          cat > app/src/main/res/xml/watcher_config.xml << 'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+              android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged|typeViewScrolled"
+              android:packageNames="com.sec.android.app.launcher,flipboard.boxer.app,flipboard.app"
+              android:accessibilityFeedbackType="feedbackGeneric"
+              android:notificationTimeout="0"
+              android:canRetrieveWindowContent="true" />
+          EOF
+
+          cat > app/src/main/java/com/j5/ytredirect/WatcherService.java << 'EOF'
+          package com.j5.ytredirect;
+
+          import android.accessibilityservice.AccessibilityService;
+          import android.content.Intent;
+          import android.view.accessibility.AccessibilityEvent;
+          import android.view.accessibility.AccessibilityNodeInfo;
+
+          import java.util.List;
+
+          public class WatcherService extends AccessibilityService {
+
+              private long lastTriggerTime = 0;
+              private Intent cachedYtIntent = null;
+
+              @Override
+              public void onServiceConnected() {
+                  super.onServiceConnected();
+                  prepareIntent();
+              }
+
+              private void prepareIntent() {
+                  cachedYtIntent = getPackageManager().getLaunchIntentForPackage("com.google.android.youtube");
+                  if (cachedYtIntent != null) {
+                      cachedYtIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                              | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                              | Intent.FLAG_ACTIVITY_NO_ANIMATION);
+                  }
+              }
+
+              @Override
+              public void onAccessibilityEvent(AccessibilityEvent event) {
+                  if (event.getPackageName() == null) return;
+                  String pkg = event.getPackageName().toString();
+
+                  // App do Flipboard/Briefing abriu direto
+                  if (pkg.equals("flipboard.boxer.app") || pkg.equals("flipboard.app")) {
+                      launchYouTube();
+                      return;
+                  }
+
+                  // Painel na tela do launcher da Samsung
+                  if (pkg.equals("com.sec.android.app.launcher")) {
+                      AccessibilityNodeInfo root = getRootInActiveWindow();
+                      if (root == null) return;
+                      try {
+                          if (hasText(root, "Flipboard") || hasText(root, "Briefing")) {
+                              launchYouTube();
+                          }
+                      } finally {
+                          root.recycle();
+                      }
+                  }
+              }
+
+              private boolean hasText(AccessibilityNodeInfo root, String text) {
+                  List<AccessibilityNodeInfo> nodes = root.findAccessibilityNodeInfosByText(text);
+                  return nodes != null && !nodes.isEmpty();
+              }
+
+              private void launchYouTube() {
+                  long now = System.currentTimeMillis();
+                  if (now - lastTriggerTime < 800) return;
+                  lastTriggerTime = now;
+
+                  if (cachedYtIntent == null) prepareIntent();
+                  if (cachedYtIntent != null) startActivity(cachedYtIntent);
+              }
+
+              @Override
+              public void onInterrupt() {
+              }
+          }
+          EOF
 
       - name: Build Debug APK
-        run: |
-          gradle wrapper --gradle-version 8.5
-          ./gradlew assembleDebug
+        run: gradle assembleDebug --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
