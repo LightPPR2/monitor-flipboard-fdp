@@ -70,8 +70,8 @@ jobs:
                   applicationId "com.j5.ytredirect"
                   minSdk 21
                   targetSdk 34
-                  versionCode 4
-                  versionName "4.0"
+                  versionCode 5
+                  versionName "5.0"
               }
 
               buildTypes {
@@ -95,6 +95,7 @@ jobs:
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
               <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+              <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
 
               <application
                   android:allowBackup="false"
@@ -119,33 +120,91 @@ jobs:
           cat > app/src/main/res/xml/watcher_config.xml << 'EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
-              android:accessibilityEventTypes="typeWindowStateChanged"
-              android:packageNames="flipboard.boxer.app,flipboard.app"
+              android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged|typeViewScrolled"
               android:accessibilityFeedbackType="feedbackGeneric"
               android:notificationTimeout="0"
-              android:canRetrieveWindowContent="false" />
+              android:canRetrieveWindowContent="true" />
           EOF
 
           cat > app/src/main/java/com/j5/ytredirect/WatcherService.java << 'EOF'
           package com.j5.ytredirect;
 
           import android.accessibilityservice.AccessibilityService;
+          import android.content.ComponentName;
+          import android.content.ContentResolver;
           import android.content.Intent;
+          import android.graphics.PixelFormat;
+          import android.os.Build;
+          import android.os.Handler;
+          import android.os.Looper;
+          import android.provider.Settings;
+          import android.view.Gravity;
+          import android.view.MotionEvent;
+          import android.view.View;
+          import android.view.WindowManager;
           import android.view.accessibility.AccessibilityEvent;
+          import android.view.accessibility.AccessibilityNodeInfo;
+
+          import java.util.List;
 
           public class WatcherService extends AccessibilityService {
 
-              private long lastTriggerTime = 0;
+              private static final String YT = "com.google.android.youtube";
+              private static final String LAUNCHER = "com.sec.android.app.launcher";
+              private static final String SYSUI = "com.android.systemui";
+              private static final String NAV_PKG = "nu.nav.bar";
+              private static final String FLIP1 = "flipboard.boxer.app";
+              private static final String FLIP2 = "flipboard.app";
+              private static final long REVEAL_MS = 3000;
+
+              private static final ComponentName NAV_CN =
+                      new ComponentName("nu.nav.bar", "nu.nav.bar.service.NavigationBarService");
+
+              private final Handler handler = new Handler(Looper.getMainLooper());
+              private ComponentName selfCn;
               private Intent ytIntent = null;
+              private long lastTriggerTime = 0;
+              private long lastCheckTime = 0;
+
+              private boolean hiddenContext = false;
+              private WindowManager wm;
+              private View strip;
+              private float downY = 0;
+              private float swipePx = 100;
+
+              private final Runnable rehide = new Runnable() {
+                  @Override
+                  public void run() {
+                      if (hiddenContext) {
+                          setNavBar(false);
+                          showStrip();
+                      }
+                  }
+              };
 
               @Override
               public void onServiceConnected() {
                   super.onServiceConnected();
+                  selfCn = new ComponentName(this, WatcherService.class);
+                  wm = (WindowManager) getSystemService(WINDOW_SERVICE);
+                  swipePx = 36 * getResources().getDisplayMetrics().density;
                   prepareIntent();
+                  hiddenContext = false;
+                  setNavBar(true);
               }
 
+              @Override
+              public void onDestroy() {
+                  handler.removeCallbacks(rehide);
+                  hideStrip();
+                  setNavBar(true);
+                  super.onDestroy();
+              }
+
+              // ---------- YouTube redirect ----------
+
               private void prepareIntent() {
-                  ytIntent = getPackageManager().getLaunchIntentForPackage("com.google.android.youtube");
+                  ytIntent = getPackageManager().getLaunchIntentForPackage(YT);
                   if (ytIntent != null) {
                       ytIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
                               | Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -153,28 +212,221 @@ jobs:
                   }
               }
 
-              @Override
-              public void onAccessibilityEvent(AccessibilityEvent event) {
-                  CharSequence pkg = event.getPackageName();
-                  if (pkg == null) return;
-
-                  String p = pkg.toString();
-                  if (p.equals("flipboard.boxer.app") || p.equals("flipboard.app")) {
-                      launchYouTube();
-                  }
-              }
-
               private void launchYouTube() {
                   long now = System.currentTimeMillis();
-                  if (now - lastTriggerTime < 500) return;
+                  if (now - lastTriggerTime < 800) return;
                   lastTriggerTime = now;
 
                   if (ytIntent == null) prepareIntent();
                   if (ytIntent != null) startActivity(ytIntent);
               }
 
+              private void checkBriefing() {
+                  long now = System.currentTimeMillis();
+                  if (now - lastCheckTime < 100) return;
+                  lastCheckTime = now;
+
+                  AccessibilityNodeInfo root = getRootInActiveWindow();
+                  if (root == null) return;
+                  try {
+                      if (hasText(root, "Flipboard") || hasText(root, "Briefing")) {
+                          launchYouTube();
+                      }
+                  } finally {
+                      root.recycle();
+                  }
+              }
+
+              private boolean hasText(AccessibilityNodeInfo root, String text) {
+                  List<AccessibilityNodeInfo> nodes = root.findAccessibilityNodeInfosByText(text);
+                  return nodes != null && !nodes.isEmpty();
+              }
+
+              // ---------- Events ----------
+
+              @Override
+              public void onAccessibilityEvent(AccessibilityEvent event) {
+                  CharSequence pk = event.getPackageName();
+                  if (pk == null) return;
+                  String p = pk.toString();
+                  int type = event.getEventType();
+
+                  // Redirect: processo do Flipboard abriu
+                  if (p.equals(FLIP1) || p.equals(FLIP2)) {
+                      if (type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) launchYouTube();
+                      return;
+                  }
+
+                  // Redirect: painel Briefing dentro do launcher (fallback por texto)
+                  if (p.equals(LAUNCHER)) {
+                      checkBriefing();
+                  }
+
+                  // NavBar dinamica: so reage a troca de janela
+                  if (type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+                      updateContext(p, event.getClassName());
+                  }
+              }
+
               @Override
               public void onInterrupt() {
+              }
+
+              // ---------- NavBar logic ----------
+
+              private boolean ignorePackage(String p) {
+                  return p.equals(getPackageName())
+                          || p.equals(NAV_PKG)
+                          || p.equals("android")
+                          || p.contains("inputmethod")
+                          || p.contains("keyboard")
+                          || p.contains("honeyboard");
+              }
+
+              private void updateContext(String p, CharSequence cls) {
+                  if (ignorePackage(p)) return;
+
+                  boolean hide;
+                  if (p.equals(YT)) {
+                      hide = true;
+                  } else if (p.equals(SYSUI)) {
+                      if (cls != null && cls.toString().contains("Recents")) {
+                          hide = true;
+                      } else {
+                          return; // barra de notificacao, volume etc: mantem o estado
+                      }
+                  } else {
+                      hide = false;
+                  }
+                  applyContext(hide);
+              }
+
+              private void applyContext(boolean wantHidden) {
+                  if (wantHidden == hiddenContext) return;
+                  hiddenContext = wantHidden;
+                  handler.removeCallbacks(rehide);
+                  if (wantHidden) {
+                      setNavBar(false);
+                      showStrip();
+                  } else {
+                      setNavBar(true);
+                      hideStrip();
+                  }
+              }
+
+              private void reveal() {
+                  if (!hiddenContext) return;
+                  hideStrip();
+                  setNavBar(true);
+                  handler.removeCallbacks(rehide);
+                  handler.postDelayed(rehide, REVEAL_MS);
+              }
+
+              // ---------- Toggle do servico nu.nav.bar ----------
+
+              private boolean same(String s, ComponentName cn) {
+                  ComponentName c = ComponentName.unflattenFromString(s);
+                  return cn.equals(c);
+              }
+
+              private void setNavBar(boolean on) {
+                  try {
+                      ContentResolver cr = getContentResolver();
+                      String cur = Settings.Secure.getString(cr, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+                      StringBuilder sb = new StringBuilder();
+                      boolean hasSelf = false;
+                      boolean hasNav = false;
+
+                      if (cur != null && !cur.isEmpty()) {
+                          for (String s : cur.split(":")) {
+                              if (s.isEmpty()) continue;
+                              if (same(s, NAV_CN)) {
+                                  hasNav = true;
+                                  if (!on) continue;
+                              }
+                              if (same(s, selfCn)) hasSelf = true;
+                              if (sb.length() > 0) sb.append(':');
+                              sb.append(s);
+                          }
+                      }
+
+                      if (on && !hasNav) {
+                          if (sb.length() > 0) sb.append(':');
+                          sb.append(NAV_CN.flattenToString());
+                      }
+                      if (!hasSelf) {
+                          if (sb.length() > 0) sb.append(':');
+                          sb.append(selfCn.flattenToString());
+                      }
+
+                      String out = sb.toString();
+                      if (!out.equals(cur)) {
+                          Settings.Secure.putString(cr, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, out);
+                          Settings.Secure.putString(cr, Settings.Secure.ACCESSIBILITY_ENABLED, "1");
+                      }
+                  } catch (Exception ignored) {
+                  }
+              }
+
+              // ---------- Faixa de swipe-up no rodape ----------
+
+              private void showStrip() {
+                  if (strip != null || wm == null) return;
+                  try {
+                      View v = new View(this);
+                      int h = (int) (24 * getResources().getDisplayMetrics().density);
+                      int type = Build.VERSION.SDK_INT >= 22
+                              ? WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
+                              : WindowManager.LayoutParams.TYPE_PHONE;
+
+                      WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
+                              WindowManager.LayoutParams.MATCH_PARENT,
+                              h,
+                              type,
+                              WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                                      | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
+                                      | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                              PixelFormat.TRANSLUCENT);
+                      lp.gravity = Gravity.BOTTOM;
+
+                      v.setOnTouchListener(new View.OnTouchListener() {
+                          @Override
+                          public boolean onTouch(View view, MotionEvent ev) {
+                              switch (ev.getActionMasked()) {
+                                  case MotionEvent.ACTION_DOWN:
+                                      downY = ev.getRawY();
+                                      return true;
+                                  case MotionEvent.ACTION_MOVE:
+                                      if (downY - ev.getRawY() > swipePx) {
+                                          downY = Float.MAX_VALUE;
+                                          handler.post(new Runnable() {
+                                              @Override
+                                              public void run() {
+                                                  reveal();
+                                              }
+                                          });
+                                      }
+                                      return true;
+                                  default:
+                                      return true;
+                              }
+                          }
+                      });
+
+                      wm.addView(v, lp);
+                      strip = v;
+                  } catch (Exception ignored) {
+                      strip = null;
+                  }
+              }
+
+              private void hideStrip() {
+                  if (strip == null || wm == null) return;
+                  try {
+                      wm.removeView(strip);
+                  } catch (Exception ignored) {
+                  }
+                  strip = null;
               }
           }
           EOF
